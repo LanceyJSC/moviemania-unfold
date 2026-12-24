@@ -12,6 +12,7 @@ import { useUserStateContext } from "@/contexts/UserStateContext";
 import { CrewCard } from "@/components/CrewCard";
 import { SynopsisModal } from "@/components/SynopsisModal";
 import { LogMediaModal } from "@/components/LogMediaModal";
+import { WatchProviders } from "@/components/WatchProviders";
 import { RatingComparisonCard } from "@/components/RatingComparisonCard";
 import { SeasonProgressCard } from "@/components/SeasonProgressCard";
 import { TagSelector } from "@/components/TagSelector";
@@ -48,10 +49,10 @@ const TVShowDetail = () => {
   const { tvDiary, refetchTVDiary, isLoading: isDiaryLoading } = useDiary();
 
   const tvShowId = Number(id);
-  const isTVShowLiked = isLiked(tvShowId);
-  const isTVShowInWatchlist = isInWatchlist(tvShowId);
-  const isTVShowWatched = isWatched(tvShowId);
-  const userRating = getRating(tvShowId);
+  const isTVShowLiked = isLiked(tvShowId, 'tv');
+  const isTVShowInWatchlist = isInWatchlist(tvShowId, 'tv');
+  const isTVShowWatched = isWatched(tvShowId, 'tv');
+  const userRating = getRating(tvShowId, 'tv');
 
   // Helper to check auth before actions
   const requireAuth = (action: () => void) => {
@@ -302,7 +303,7 @@ const TVShowDetail = () => {
         </div>
 
         {/* Action Buttons with Labels - Compact on mobile */}
-        <div className="grid grid-cols-6 gap-1.5 mb-4 md:mb-6">
+        <div className={`grid ${user ? "grid-cols-6" : "grid-cols-5"} gap-1.5 mb-4 md:mb-6`}>
           <Button 
             variant="outline" 
             className={`flex flex-col items-center gap-0.5 h-auto py-2 md:py-3 border-border hover:bg-card touch-manipulation ${
@@ -381,6 +382,8 @@ const TVShowDetail = () => {
           mediaTitle={tvShow.name}
           mediaPoster={tvShow.poster_path}
         />
+
+        <WatchProviders mediaId={tvShowId} mediaType="tv" />
 
 
         {/* Creator */}

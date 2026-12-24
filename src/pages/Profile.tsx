@@ -408,24 +408,19 @@ const Profile = () => {
                           if (!user) return;
                           setIsDeleting(true);
                           try {
-                            // Delete user data from all tables
-                            await Promise.all([
-                              supabase.from('user_ratings').delete().eq('user_id', user.id),
-                              supabase.from('user_reviews').delete().eq('user_id', user.id),
-                              supabase.from('enhanced_watchlist_items').delete().eq('user_id', user.id),
-                              supabase.from('movie_diary').delete().eq('user_id', user.id),
-                              supabase.from('tv_diary').delete().eq('user_id', user.id),
-                              supabase.from('watchlist').delete().eq('user_id', user.id),
-                              supabase.from('activity_feed').delete().eq('user_id', user.id),
-                              supabase.from('user_follows').delete().eq('follower_id', user.id),
-                              supabase.from('user_follows').delete().eq('following_id', user.id),
-                              supabase.from('user_preferences').delete().eq('user_id', user.id),
-                              supabase.from('user_stats').delete().eq('user_id', user.id),
-                              supabase.from('profiles').delete().eq('id', user.id),
-                            ]);
-                            
-                            toast.success('Account data deleted. Signing out...');
-                            await signOut();
+                            // Pictures live in file storage, so they go first; the database does the rest in one step
+                            const { data: files, error: listError } = await supabase.storage.from('avatars').list(user.id);
+                            if (listError) throw listError;
+                            if (files.length) {
+                              const { error: fileError } = await supabase.storage.from('avatars').remove(files.map((f) => `${user.id}/${f.name}`));
+                              if (fileError) throw fileError;
+                            }
+                            const { error: deleteError } = await supabase.rpc('delete_own_account');
+                            if (deleteError) throw deleteError;
+
+                            toast.success('Your account has been deleted.');
+                            await supabase.auth.signOut({ scope: 'local' });
+                            navigate('/');
                           } catch (error) {
                             console.error('Delete error:', error);
                             toast.error('Failed to delete account. Please contact support.');

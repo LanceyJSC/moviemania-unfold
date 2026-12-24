@@ -193,7 +193,7 @@ export const LogMediaModal = ({
           media_type: mediaType,
           is_public: true
         }, {
-          onConflict: 'user_id,movie_id'
+          onConflict: 'user_id,movie_id,media_type'
         });
 
       if (ratingError) {
@@ -208,9 +208,10 @@ export const LogMediaModal = ({
             user_id: user.id,
             movie_id: mediaId,
             movie_title: mediaTitle,
-            rating: rating
+            rating: rating,
+            media_type: mediaType
           }, {
-            onConflict: 'user_id,movie_id'
+            onConflict: 'user_id,movie_id,media_type'
           });
       } else {
         // If rating is 0/cleared, remove from ratings table
@@ -218,7 +219,7 @@ export const LogMediaModal = ({
           .from('ratings')
           .delete()
           .eq('user_id', user.id)
-          .eq('movie_id', mediaId);
+          .eq('movie_id', mediaId).eq('media_type', mediaType);
       }
 
       // Remove from watchlist since it's now watched
@@ -226,7 +227,7 @@ export const LogMediaModal = ({
         .from('enhanced_watchlist_items')
         .delete()
         .eq('user_id', user.id)
-        .eq('movie_id', mediaId);
+        .eq('movie_id', mediaId).eq('media_type', mediaType);
 
       const reviewMeta = {
         rating,
@@ -328,7 +329,7 @@ export const LogMediaModal = ({
       }
       
       // Instantly update the local rating state so cards reflect the change immediately
-      updateRatingLocally(mediaId, rating);
+      updateRatingLocally(mediaId, rating, mediaType);
       
       await refetchUserState();
 

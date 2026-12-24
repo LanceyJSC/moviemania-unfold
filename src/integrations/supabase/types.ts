@@ -600,6 +600,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          media_type: string
           movie_id: number
           movie_title: string
           rating: number
@@ -608,6 +609,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          media_type?: string
           movie_id: number
           movie_title: string
           rating: number
@@ -616,6 +618,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          media_type?: string
           movie_id?: number
           movie_title?: string
           rating?: number
@@ -1208,6 +1211,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_own_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       generate_friend_suggestions: {
         Args: { p_user_id?: string }
         Returns: undefined

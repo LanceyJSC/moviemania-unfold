@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Play, Heart, Plus, Loader2, MoreHorizontal, BookOpen, Eye, MessageCircle, ListPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FunFacts } from "@/components/FunFacts";
+import { WatchProviders } from "@/components/WatchProviders";
 import { LogMediaModal } from "@/components/LogMediaModal";
 import { RatingComparisonCard } from "@/components/RatingComparisonCard";
 import { TagSelector } from "@/components/TagSelector";
@@ -258,7 +258,7 @@ const MovieDetail = () => {
         </div>
 
         {/* Action Buttons with Labels - Compact on mobile */}
-        <div className="grid grid-cols-6 gap-1.5 mb-4 md:mb-6">
+        <div className={`grid ${user ? "grid-cols-6" : "grid-cols-5"} gap-1.5 mb-4 md:mb-6`}>
           <Button 
             variant="outline" 
             className={`flex flex-col items-center gap-0.5 h-auto py-2 md:py-3 border-border hover:bg-card touch-manipulation ${
@@ -339,6 +339,8 @@ const MovieDetail = () => {
         />
 
 
+        <WatchProviders mediaId={movieId} mediaType="movie" />
+
         {/* Movie Collection Banner */}
         {collectionInfo && (
           <MovieCollectionBanner 
@@ -367,8 +369,6 @@ const MovieDetail = () => {
           </div>
         )}
 
-        {/* Fun Facts Carousel - Only show for movies */}
-        {!isTV && <FunFacts movie={movie as Movie} />}
       </div>
 
       {/* Additional Content */}

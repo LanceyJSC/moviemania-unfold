@@ -1,3 +1,4 @@
+import { MOVIE_GENRES, TV_GENRES } from "@/lib/genres";
 import { useNavigate } from "react-router-dom";
 import { Search, Film, Tv, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,47 +11,6 @@ import { Navigation } from "@/components/Navigation";
 import { MovieCard } from "@/components/MovieCard";
 import { SEOHead } from "@/components/SEOHead";
 import { tmdbService } from "@/lib/tmdb";
-
-const MOVIE_GENRES = [
-  { id: 28, name: "Action", emoji: "💥" },
-  { id: 12, name: "Adventure", emoji: "🗺️" },
-  { id: 16, name: "Animation", emoji: "🎨" },
-  { id: 35, name: "Comedy", emoji: "😂" },
-  { id: 80, name: "Crime", emoji: "🔍" },
-  { id: 99, name: "Documentary", emoji: "📚" },
-  { id: 18, name: "Drama", emoji: "🎭" },
-  { id: 10751, name: "Family", emoji: "👨‍👩‍👧‍👦" },
-  { id: 14, name: "Fantasy", emoji: "🧙" },
-  { id: 36, name: "History", emoji: "🏛️" },
-  { id: 27, name: "Horror", emoji: "👻" },
-  { id: 10402, name: "Music", emoji: "🎵" },
-  { id: 9648, name: "Mystery", emoji: "🔮" },
-  { id: 10749, name: "Romance", emoji: "💕" },
-  { id: 878, name: "Sci-Fi", emoji: "🚀" },
-  { id: 10770, name: "TV Movie", emoji: "📺" },
-  { id: 53, name: "Thriller", emoji: "⚡" },
-  { id: 10752, name: "War", emoji: "⚔️" },
-  { id: 37, name: "Western", emoji: "🤠" }
-];
-
-const TV_GENRES = [
-  { id: 10759, name: "Action & Adventure", emoji: "⚔️" },
-  { id: 16, name: "Animation", emoji: "🎨" },
-  { id: 35, name: "Comedy", emoji: "😂" },
-  { id: 80, name: "Crime", emoji: "🔍" },
-  { id: 99, name: "Documentary", emoji: "📚" },
-  { id: 18, name: "Drama", emoji: "🎭" },
-  { id: 10751, name: "Family", emoji: "👨‍👩‍👧‍👦" },
-  { id: 10762, name: "Kids", emoji: "🧸" },
-  { id: 9648, name: "Mystery", emoji: "🔮" },
-  { id: 10763, name: "News", emoji: "📰" },
-  { id: 10764, name: "Reality", emoji: "🎪" },
-  { id: 10765, name: "Sci-Fi & Fantasy", emoji: "🚀" },
-  { id: 10766, name: "Soap", emoji: "💭" },
-  { id: 10767, name: "Talk", emoji: "💬" },
-  { id: 10768, name: "War & Politics", emoji: "🏛️" },
-  { id: 37, name: "Western", emoji: "🤠" }
-];
 
 interface GenreContent {
   genreId: number;
@@ -79,7 +39,9 @@ export default function Genres() {
       try {
         const genresToLoad = currentGenres.slice(0, 6); // Load first 6 genres
         const promises = genresToLoad.map(async (genre) => {
-          const result = await tmdbService.discoverMovies({ genre: genre.id, page: 1 });
+          const result = activeTab === "tv"
+            ? await tmdbService.discoverTV({ genre: genre.id, page: 1 })
+            : await tmdbService.discoverMovies({ genre: genre.id, page: 1 });
           return {
             genreId: genre.id,
             genreName: genre.name,

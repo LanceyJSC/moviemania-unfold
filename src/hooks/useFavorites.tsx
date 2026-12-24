@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 export interface FavoriteItem {
+  media_type?: string;
   id: string;
   user_id: string;
   movie_id: number;
@@ -50,7 +51,7 @@ export const useFavorites = () => {
     }
   };
 
-  const removeFavorite = async (movieId: number) => {
+  const removeFavorite = async (movieId: number, mediaType: string = 'movie') => {
     if (!user) return;
 
     try {
@@ -59,11 +60,12 @@ export const useFavorites = () => {
         .delete()
         .eq('user_id', user.id)
         .eq('movie_id', movieId)
+        .eq('media_type', mediaType)
         .eq('list_type', 'liked');
 
       if (error) throw error;
 
-      setFavorites(prev => prev.filter(item => item.movie_id !== movieId));
+      setFavorites(prev => prev.filter(item => !(item.movie_id === movieId && (item.media_type || 'movie') === mediaType)));
       toast.success('Removed from favorites');
     } catch (error) {
       console.error('Error removing favorite:', error);

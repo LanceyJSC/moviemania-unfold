@@ -1,3 +1,4 @@
+import { tmdbService } from "@/lib/tmdb";
 import { useState, useEffect } from "react";
 import { ArrowLeft, Film, Tv, Clock, Star, TrendingUp, Calendar, Award, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,9 +91,10 @@ export const Stats = () => {
       // Get ALL ratings for distribution and counts (includes both movies and TV)
       const { data: ratings } = await supabase
         .from('user_ratings')
-        .select('rating, media_type, created_at')
+        .select('movie_id, rating, media_type, created_at')
         .eq('user_id', user.id)
-        .not('rating', 'is', null);
+        .not('rating', 'is', null)
+        .order('created_at', { ascending: false });
 
       // Get reviews count
       const { count: reviewsCount } = await supabase
@@ -168,27 +170,22 @@ export const Stats = () => {
 
       setMonthlyData(monthlyArray);
 
-      // Process genre data from user stats
-      const genres = userStats?.favorite_genres || [];
-      const genreDataArray: GenreData[] = genres.slice(0, 6).map((genre: string, index: number) => ({
-        name: genre,
-        value: Math.floor(Math.random() * 30) + 10, // Placeholder - would need real genre tracking
-        color: GENRE_COLORS[index % GENRE_COLORS.length]
-      }));
-
-      // If no genres, use defaults
-      if (genreDataArray.length === 0) {
-        setGenreData([
-          { name: 'Action', value: 25, color: GENRE_COLORS[0] },
-          { name: 'Drama', value: 20, color: GENRE_COLORS[1] },
-          { name: 'Comedy', value: 18, color: GENRE_COLORS[2] },
-          { name: 'Thriller', value: 15, color: GENRE_COLORS[3] },
-          { name: 'Sci-Fi', value: 12, color: GENRE_COLORS[4] },
-          { name: 'Horror', value: 10, color: GENRE_COLORS[5] }
-        ]);
-      } else {
-        setGenreData(genreDataArray);
-      }
+      // Count the real genres of the most recent titles
+      const recent = (ratings || []).slice(0, 60);
+      const details = await Promise.allSettled(
+        recent.map((r) => r.media_type === 'tv' ? tmdbService.getTVShowDetails(r.movie_id) : tmdbService.getMovieDetails(r.movie_id))
+      );
+      const genreCounts = new Map<string, number>();
+      details.forEach((result) => {
+        if (result.status !== 'fulfilled') return;
+        result.value.genres?.forEach((g) => genreCounts.set(g.name, (genreCounts.get(g.name) || 0) + 1));
+      });
+      setGenreData(
+        [...genreCounts.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+          .map(([name, value], index) => ({ name, value, color: GENRE_COLORS[index % GENRE_COLORS.length] }))
+      );
 
       // Process rating distribution (1-5 scale) - include ALL ratings
       const ratingMap = new Map<number, number>();
@@ -461,6 +458,9 @@ export const Stats = () => {
                 <CardTitle className="text-sm font-medium">Genre Breakdown</CardTitle>
               </CardHeader>
               <CardContent>
+                {genreData.length === 0 ? (
+                  <p className="py-12 text-center text-sm text-muted-foreground">Rate a few titles to see your top genres.</p>
+                ) : (
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -487,6 +487,7 @@ export const Stats = () => {
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
+                )}
                 <div className="flex flex-wrap justify-center gap-3 mt-4">
                   {genreData.map((genre, index) => (
                     <div key={index} className="flex items-center gap-2">
@@ -494,7 +495,7 @@ export const Stats = () => {
                         className="w-3 h-3 rounded-full" 
                         style={{ backgroundColor: genre.color }}
                       />
-                      <span className="text-xs text-muted-foreground">{genre.name}</span>
+                      <span className="text-xs text-muted-foreground">{genre.name} ({genre.value})</span>
                     </div>
                   ))}
                 </div>

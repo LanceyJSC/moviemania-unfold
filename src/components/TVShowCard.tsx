@@ -20,10 +20,10 @@ export const TVShowCard = ({ tvShow, variant = "carousel" }: TVShowCardProps) =>
   const { getRating, isLiked, isWatched, isInWatchlist } = useUserStateContext();
   const [imageError, setImageError] = useState(false);
   
-  const userRating = getRating(tvShow.id);
-  const liked = isLiked(tvShow.id);
-  const watched = isWatched(tvShow.id);
-  const onWatchlist = isInWatchlist(tvShow.id);
+  const userRating = getRating(tvShow.id, 'tv');
+  const liked = isLiked(tvShow.id, 'tv');
+  const watched = isWatched(tvShow.id, 'tv');
+  const onWatchlist = isInWatchlist(tvShow.id, 'tv');
 
   const handleImageError = () => {
     setImageError(true);

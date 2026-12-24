@@ -90,7 +90,7 @@ export const Navigation = () => {
       >
         <div 
           className="grid py-2"
-          style={{ gridTemplateColumns: `repeat(${navItems.length + (user ? 1 : 0)}, 1fr)` }}
+          style={{ gridTemplateColumns: `repeat(${navItems.length + 1}, 1fr)` }}
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -112,7 +112,6 @@ export const Navigation = () => {
             );
           })}
           
-          {user && (
             <button
               onClick={() => setShowMore(true)}
               className={`flex flex-col items-center justify-center py-1.5 min-w-0 min-h-[48px] touch-manipulation active:scale-95 ${
@@ -124,7 +123,6 @@ export const Navigation = () => {
                 More
               </span>
             </button>
-          )}
         </div>
       </nav>
 

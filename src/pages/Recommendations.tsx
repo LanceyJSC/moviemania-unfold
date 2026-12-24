@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { Star, TrendingUp, Heart, Film, ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Navigation } from "@/components/Navigation";
 import { MobileHeader } from "@/components/MobileHeader";
 import { DesktopHeader } from "@/components/DesktopHeader";
@@ -22,7 +21,6 @@ interface RecommendationReason {
 interface MovieRecommendation {
   movie: Movie;
   reason: RecommendationReason;
-  confidence: number;
 }
 
 export const Recommendations = () => {
@@ -47,7 +45,7 @@ export const Recommendations = () => {
           .select('movie_id, movie_title, rating, media_type')
           .eq('user_id', user.id)
           .eq('media_type', 'movie')
-          .gte('rating', 7)
+          .gte('rating', 4)
           .order('rating', { ascending: false })
           .limit(5);
 
@@ -71,8 +69,7 @@ export const Recommendations = () => {
                   type: 'rated' as const,
                   basedOn: rating.movie_title,
                   message: `Because you gave "${rating.movie_title}" ${rating.rating} flames`
-                },
-                confidence: Math.min(95, 70 + (rating.rating || 0) * 2)
+                }
               }));
               allRecommendations.push(...movieRecs);
             } catch (error) {
@@ -92,8 +89,7 @@ export const Recommendations = () => {
                   type: 'liked' as const,
                   basedOn: item.movie_title,
                   message: `Similar to "${item.movie_title}" which you liked`
-                },
-                confidence: Math.floor(Math.random() * 15) + 75
+                }
               }));
               allRecommendations.push(...similarRecs);
             } catch (error) {
@@ -111,19 +107,17 @@ export const Recommendations = () => {
           reason: {
             type: 'trending' as const,
             message: 'Trending this week'
-          },
-          confidence: Math.floor(Math.random() * 20) + 60
+          }
         }));
         allRecommendations.push(...trendingRecs);
       }
 
-      // Deduplicate by movie ID and shuffle
+      // Remove duplicates, keeping the most personal reason (rated, then liked, then trending)
       const uniqueRecs = Array.from(
-        new Map(allRecommendations.map(rec => [rec.movie.id, rec])).values()
+        new Map([...allRecommendations].reverse().map(rec => [rec.movie.id, rec])).values()
       );
       
-      // Sort by confidence
-      uniqueRecs.sort((a, b) => b.confidence - a.confidence);
+      uniqueRecs.reverse();
       
       setRecommendations(uniqueRecs.slice(0, 12));
     } catch (error) {
@@ -131,12 +125,6 @@ export const Recommendations = () => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 85) return 'text-green-500';
-    if (confidence >= 70) return 'text-cinema-gold';
-    return 'text-orange-500';
   };
 
   const getReasonIcon = (type: RecommendationReason['type']) => {
@@ -198,12 +186,6 @@ export const Recommendations = () => {
                           <h3 className="font-semibold text-foreground line-clamp-1">
                             {rec.movie.title}
                           </h3>
-                          <Badge 
-                            variant="secondary" 
-                            className={`text-xs flex-shrink-0 ${getConfidenceColor(rec.confidence)}`}
-                          >
-                            {rec.confidence}%
-                          </Badge>
                         </div>
                         
                         <div className="flex items-center gap-2 mb-2">

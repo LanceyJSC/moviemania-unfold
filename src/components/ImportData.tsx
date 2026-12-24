@@ -159,7 +159,7 @@ export const ImportData = () => {
               media_type: 'movie',
               is_public: false
             }, {
-              onConflict: 'user_id,movie_id'
+              onConflict: 'user_id,movie_id,media_type'
             });
 
           if (error) {

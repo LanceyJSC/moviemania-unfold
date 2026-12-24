@@ -33,10 +33,10 @@ interface CollectionPosterGridProps {
 const PosterGridCard = ({ item }: { item: PosterGridItem }) => {
   const { getRating, isLiked, isWatched, isInWatchlist } = useUserStateContext();
 
-  const userRating = getRating(item.movieId);
-  const liked = isLiked(item.movieId);
-  const watched = isWatched(item.movieId);
-  const onWatchlist = isInWatchlist(item.movieId);
+  const userRating = getRating(item.movieId, item.mediaType);
+  const liked = isLiked(item.movieId, item.mediaType);
+  const watched = isWatched(item.movieId, item.mediaType);
+  const onWatchlist = isInWatchlist(item.movieId, item.mediaType);
 
   const linkPath = item.linkPath || (item.mediaType === 'tv' ? `/tv/${item.movieId}` : `/movie/${item.movieId}`);
 

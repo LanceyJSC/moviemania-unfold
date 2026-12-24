@@ -160,12 +160,12 @@ const Collection = () => {
   const deleteAllMediaData = async (mediaId: number, mediaType: 'movie' | 'tv') => {
     if (!user) return;
     await Promise.all([
-      supabase.from('user_ratings').delete().eq('movie_id', mediaId).eq('user_id', user.id),
-      supabase.from('ratings').delete().eq('movie_id', mediaId).eq('user_id', user.id),
-      supabase.from('user_reviews').delete().eq('movie_id', mediaId).eq('user_id', user.id),
-      supabase.from('watchlist').delete().eq('movie_id', mediaId).eq('user_id', user.id),
-      supabase.from('enhanced_watchlist_items').delete().eq('movie_id', mediaId).eq('user_id', user.id),
-      supabase.from('activity_feed').delete().eq('movie_id', mediaId).eq('user_id', user.id),
+      supabase.from('user_ratings').delete().eq('movie_id', mediaId).eq('media_type', mediaType).eq('user_id', user.id),
+      supabase.from('ratings').delete().eq('movie_id', mediaId).eq('media_type', mediaType).eq('user_id', user.id),
+      supabase.from('user_reviews').delete().eq('movie_id', mediaId).eq('media_type', mediaType).eq('user_id', user.id),
+      supabase.from('watchlist').delete().eq('movie_id', mediaId).eq('media_type', mediaType).eq('user_id', user.id),
+      supabase.from('enhanced_watchlist_items').delete().eq('movie_id', mediaId).eq('media_type', mediaType).eq('user_id', user.id),
+      supabase.from('activity_feed').delete().eq('movie_id', mediaId).eq('user_id', user.id).eq('metadata->>media_type', mediaType),
       mediaType === 'tv' 
         ? supabase.from('tv_diary').delete().eq('tv_id', mediaId).eq('user_id', user.id)
         : supabase.from('movie_diary').delete().eq('movie_id', mediaId).eq('user_id', user.id),
@@ -186,7 +186,7 @@ const Collection = () => {
   const deleteDiaryEntry = async (mediaId: number, mediaType: 'movie' | 'tv') => {
     if (!user) return;
     await Promise.all([
-      supabase.from('user_reviews').delete().eq('movie_id', mediaId).eq('user_id', user.id),
+      supabase.from('user_reviews').delete().eq('movie_id', mediaId).eq('media_type', mediaType).eq('user_id', user.id),
       mediaType === 'tv' 
         ? supabase.from('tv_diary').delete().eq('tv_id', mediaId).eq('user_id', user.id)
         : supabase.from('movie_diary').delete().eq('movie_id', mediaId).eq('user_id', user.id),
@@ -376,7 +376,7 @@ const Collection = () => {
                 poster={item.movie_poster}
                 userRating={item.rating}
                 onDelete={tab === 'watchlist' ? async () => { await removeItem(item.id); refetchUserState(); }
-                  : tab === 'favorites' ? async () => { await removeFavorite(item.movie_id); refetchUserState(); }
+                  : tab === 'favorites' ? async () => { await removeFavorite(item.movie_id, item.media_type); refetchUserState(); }
                   : () => deleteAllMediaData(item.movie_id, 'tv')}
               >
                 {tab === 'watchlist' && (
@@ -402,7 +402,7 @@ const Collection = () => {
               mediaType="movie"
               userRating={item.rating}
               onDelete={tab === 'watchlist' ? async () => { await removeItem(item.id); refetchUserState(); }
-                : tab === 'favorites' ? async () => { await removeFavorite(item.movie_id); refetchUserState(); }
+                : tab === 'favorites' ? async () => { await removeFavorite(item.movie_id, item.media_type); refetchUserState(); }
                 : () => deleteAllMediaData(item.movie_id, 'movie')}
             >
               {tab === 'watchlist' && (
@@ -648,7 +648,7 @@ const Collection = () => {
                   items={toGridItems(
                     getFilteredFavorites(),
                     item => (item as any).media_type || 'movie',
-                    item => async () => { await removeFavorite(item.movie_id); refetchUserState(); }
+                    item => async () => { await removeFavorite(item.movie_id, item.media_type); refetchUserState(); }
                   )}
                 />
               ) : (

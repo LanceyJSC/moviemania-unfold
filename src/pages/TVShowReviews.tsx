@@ -83,10 +83,10 @@ const TVShowReviews = () => {
     enabled: !!tvId,
   });
 
-  const isTVShowLiked = isLiked(tvId);
-  const isTVShowInWatchlist = isInWatchlist(tvId);
-  const isTVShowWatched = isWatched(tvId);
-  const userRating = getRating(tvId);
+  const isTVShowLiked = isLiked(tvId, 'tv');
+  const isTVShowInWatchlist = isInWatchlist(tvId, 'tv');
+  const isTVShowWatched = isWatched(tvId, 'tv');
+  const userRating = getRating(tvId, 'tv');
 
   const requireAuth = (action: () => void) => {
     if (!user) { navigate('/auth'); return; }

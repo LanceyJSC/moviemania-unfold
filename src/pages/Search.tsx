@@ -13,15 +13,17 @@ import { ProUpgradeModal } from "@/components/ProUpgradeModal";
 import { tmdbService } from "@/lib/tmdb";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useSubscription } from "@/hooks/useSubscription";
+import { MOVIE_GENRES, TV_GENRES } from "@/lib/genres";
 import { SEOHead } from "@/components/SEOHead";
 
 const Search = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const genreParam = searchParams.get('genre');
+  const isTVGenre = searchParams.get('type') === 'tv';
   const { isProUser } = useSubscription();
   
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("q") ?? "");
   const [searchResults, setSearchResults] = useState([]);
   const [matchedPeople, setMatchedPeople] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -32,35 +34,30 @@ const Search = () => {
   
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
-  // Handle genre-based search on component mount (Pro only)
+  // Genre pages, open to everyone
   useEffect(() => {
-    const handleGenreSearch = async () => {
-      if (genreParam && isProUser) {
-        setIsSearching(true);
-        try {
-          const pagePromises = [];
-          for (let page = 1; page <= 5; page++) {
-            pagePromises.push(
-              tmdbService.discoverMovies({
-                genre: parseInt(genreParam),
-                page: page,
-                sortBy: 'popularity.desc'
-              })
-            );
-          }
-          const allResults = await Promise.all(pagePromises);
-          const combinedResults = allResults.flatMap(result => result.results);
-          setSearchResults(combinedResults);
-        } catch (error) {
-          console.error("Genre search failed:", error);
-        } finally {
-          setIsSearching(false);
-        }
+    if (!genreParam || debouncedSearchTerm) return;
+    let cancelled = false;
+    const loadGenre = async () => {
+      setIsSearching(true);
+      try {
+        const pages = await Promise.all(
+          [1, 2, 3].map((page): Promise<{ results: any[] }> => {
+            const filters = { genre: parseInt(genreParam), page, sortBy: 'popularity.desc' };
+            return isTVGenre ? tmdbService.discoverTV(filters) : tmdbService.discoverMovies(filters);
+          })
+        );
+        const unique = new Map(pages.flatMap((page) => page.results).map((item) => [item.id, item]));
+        if (!cancelled) setSearchResults([...unique.values()]);
+      } catch (error) {
+        console.error("Genre search failed:", error);
+      } finally {
+        if (!cancelled) setIsSearching(false);
       }
     };
-
-    handleGenreSearch();
-  }, [genreParam, isProUser]);
+    loadGenre();
+    return () => { cancelled = true; };
+  }, [genreParam, isTVGenre, debouncedSearchTerm]);
 
   // Handle text-based search with crew/director support
   useEffect(() => {
@@ -111,15 +108,7 @@ const Search = () => {
   };
 
   const getGenreName = (genreId: string) => {
-    const genreMap: { [key: string]: string } = {
-      '28': 'Action',
-      '35': 'Comedy',
-      '27': 'Horror',
-      '10749': 'Romance',
-      '878': 'Sci-Fi',
-      '12': 'Adventure'
-    };
-    return genreMap[genreId] || 'Genre';
+    return (isTVGenre ? TV_GENRES : MOVIE_GENRES).find((genre) => String(genre.id) === genreId)?.name || 'Genre';
   };
 
   const renderMediaCard = (item: any) => {
@@ -357,13 +346,13 @@ const Search = () => {
         </div>
 
         {/* Genre Header for Pro users */}
-        {isProUser && genreParam && !searchTerm && (
+        {genreParam && !searchTerm && (
           <div className="py-6">
             <div className="flex items-center gap-4">
               <div className="h-8 w-1 bg-primary rounded-full" />
               <div>
                 <h2 className="text-2xl font-cinematic text-foreground tracking-wide">
-                  {getGenreName(genreParam).toUpperCase()} MOVIES
+                  {getGenreName(genreParam).toUpperCase()} {isTVGenre ? 'TV SHOWS' : 'FILMS'}
                 </h2>
                 <p className="text-sm text-muted-foreground mt-1">
                   Explore the best in {getGenreName(genreParam).toLowerCase()}
@@ -417,7 +406,7 @@ const Search = () => {
                   size="lg"
                 >
                   <Crown className="h-4 w-4 mr-2" />
-                  Upgrade to Pro
+                  See What's in Pro
                 </Button>
               </div>
             </div>
@@ -515,7 +504,7 @@ const Search = () => {
                   <div className="h-6 w-1 bg-primary rounded-full" />
                   <div>
                     <h2 className="text-lg font-semibold text-foreground">
-                      {genreParam ? `${getGenreName(genreParam)} Movies` : 'Results'}
+                      Results
                     </h2>
                     <p className="text-xs text-muted-foreground">
                       {searchResults.length} found

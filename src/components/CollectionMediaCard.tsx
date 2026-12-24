@@ -57,10 +57,10 @@ export const CollectionMediaCard = ({
   const [genres, setGenres] = useState<string[]>([]);
   const [overview, setOverview] = useState<string | null>(null);
 
-  const liked = isLiked(movieId);
-  const watched = isWatched(movieId);
-  const onWatchlist = isInWatchlist(movieId);
-  const scoreRating = getRating(movieId);
+  const liked = isLiked(movieId, mediaType);
+  const watched = isWatched(movieId, mediaType);
+  const onWatchlist = isInWatchlist(movieId, mediaType);
+  const scoreRating = getRating(movieId, mediaType);
 
   useEffect(() => {
     const fetchTmdbData = async () => {

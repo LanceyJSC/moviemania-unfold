@@ -678,11 +678,11 @@ class TMDBService {
   }
 
   // Watch Providers (Where to Watch)
-  async getMovieWatchProviders(movieId: number, region: string = 'US'): Promise<WatchProvidersResponse> {
+  async getMovieWatchProviders(movieId: number): Promise<WatchProvidersResponse> {
     return this.fetchFromTMDB(`/movie/${movieId}/watch/providers`);
   }
 
-  async getTVWatchProviders(tvId: number, region: string = 'US'): Promise<WatchProvidersResponse> {
+  async getTVWatchProviders(tvId: number): Promise<WatchProvidersResponse> {
     return this.fetchFromTMDB(`/tv/${tvId}/watch/providers`);
   }
 

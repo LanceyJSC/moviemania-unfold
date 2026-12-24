@@ -73,9 +73,9 @@ export const TVShowCollectionCard = ({
   const { isLiked, isWatched, isInWatchlist, getRating: getScoreRating } = useUserStateContext();
   const [tmdbRating, setTmdbRating] = useState<number | null>(null);
 
-  const liked = isLiked(tvId);
-  const watched = isWatched(tvId);
-  const onWatchlist = isInWatchlist(tvId);
+  const liked = isLiked(tvId, 'tv');
+  const watched = isWatched(tvId, 'tv');
+  const onWatchlist = isInWatchlist(tvId, 'tv');
   const scoreRating = getScoreRating(tvId);
   const [showTitle, setShowTitle] = useState(title);
   const [showDetailsSheet, setShowDetailsSheet] = useState(false);
