@@ -10,6 +10,8 @@ import { TrailerProvider } from "@/contexts/TrailerContext";
 import { UserStateProvider } from "@/contexts/UserStateContext";
 import { GlobalTrailerModal } from "@/components/GlobalTrailerModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import Index from "./pages/Index";
 import { CookieConsent } from "@/components/CookieConsent";
@@ -29,6 +31,7 @@ const ActorDetail = lazy(() => import("./pages/ActorDetail"));
 const CategoryPage = lazy(() => import("./pages/CategoryPage"));
 const Collection = lazy(() => import("./pages/Collection"));
 const Profile = lazy(() => import("./pages/Profile"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Auth = lazy(() => import("./pages/Auth"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Genres = lazy(() => import("./pages/Genres"));
@@ -125,6 +128,7 @@ const App = () => {
                             <Route path="/news" element={<News />} />
                             <Route path="/news/:slug" element={<NewsArticle />} />
                             <Route path="/auth" element={<Auth />} />
+                            <Route path="/reset-password" element={<ResetPassword />} />
                             <Route path="/terms" element={<Terms />} />
                             <Route path="/privacy" element={<Privacy />} />
                             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
@@ -135,6 +139,8 @@ const App = () => {
                         </BrowserRouter>
 
                         <CookieConsent />
+                        <Toaster />
+                        <Sonner theme="dark" position="top-center" />
                       </div>
                     </TrailerProvider>
                   </UserStateProvider>
