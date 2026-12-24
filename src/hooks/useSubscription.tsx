@@ -49,43 +49,13 @@ export const useSubscription = () => {
     fetchSubscription();
   }, [fetchSubscription]);
 
-  const upgradeToPro = async (): Promise<{ success: boolean; error?: string }> => {
-    if (!user) {
-      return { success: false, error: 'You must be logged in to upgrade' };
-    }
-
-    try {
-      const { error } = await supabase
-        .from('user_subscriptions')
-        .upsert({
-          user_id: user.id,
-          tier: 'pro',
-          status: 'active',
-          current_period_start: new Date().toISOString(),
-          current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'user_id' });
-
-      if (error) {
-        console.error('Error upgrading to pro:', error);
-        return { success: false, error: error.message };
-      }
-
-      setTier('pro');
-      return { success: true };
-    } catch (error) {
-      console.error('Error upgrading to pro:', error);
-      return { success: false, error: 'Failed to upgrade subscription' };
-    }
-  };
-
+  // Pro must only ever be granted by the server after a confirmed payment, never from the browser.
   const isProUser = tier === 'pro';
 
   return {
     tier,
     loading,
     isProUser,
-    upgradeToPro,
     refetch: fetchSubscription
   };
 };

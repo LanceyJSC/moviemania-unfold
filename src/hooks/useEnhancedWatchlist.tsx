@@ -11,10 +11,9 @@ export interface EnhancedWatchlistItem {
   movie_title: string;
   movie_poster?: string;
   priority: 'low' | 'medium' | 'high';
-  personal_notes?: string;
+  notes?: string;
   mood_tags: string[];
   progress_percent: number;
-  expected_watch_date?: string;
   added_at: string;
   watched_at?: string;
 }
@@ -62,7 +61,6 @@ export const useEnhancedWatchlist = () => {
       priority?: 'low' | 'medium' | 'high';
       personalNotes?: string;
       moodTags?: string[];
-      expectedWatchDate?: string;
     }
   ) => {
     if (!user) return null;
@@ -77,9 +75,8 @@ export const useEnhancedWatchlist = () => {
           movie_poster: moviePoster,
           collection_id: options?.collectionId,
           priority: options?.priority || 'medium',
-          personal_notes: options?.personalNotes,
-          mood_tags: options?.moodTags || [],
-          expected_watch_date: options?.expectedWatchDate
+          notes: options?.personalNotes,
+          mood_tags: options?.moodTags || []
         })
         .select()
         .single();

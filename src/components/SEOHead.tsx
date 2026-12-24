@@ -35,7 +35,7 @@ export const SEOHead = ({
   const truncatedDescription = description.length > 155
     ? `${description.substring(0, 152)}...`
     : description;
-  const ogImage = image ? toAbsoluteUrl(image) : `${SITE_URL}/sceneburn-logo.png`;
+  const ogImage = image ? toAbsoluteUrl(image) : `${SITE_URL}/og-image.jpg`;
 
   return (
     <Helmet>

@@ -17,10 +17,11 @@ interface MovieFact {
   icon: React.ReactNode;
 }
 
-export const FunFacts = ({ movie }: FunFactsProps) => {
-  // Early return if no movie data - MUST be before any hooks
-  if (!movie) return null;
-  
+// Keyed by movie so the rotation restarts, and hooks never run conditionally
+export const FunFacts = ({ movie }: FunFactsProps) =>
+  movie ? <FunFactsContent key={movie.id} movie={movie} /> : null;
+
+const FunFactsContent = ({ movie }: { movie: Movie }) => {
   const [currentFactIndex, setCurrentFactIndex] = useState(0);
   const { isTrailerOpen } = useTrailerContext();
 
@@ -71,7 +72,7 @@ export const FunFacts = ({ movie }: FunFactsProps) => {
 
   if (facts.length === 0) return null;
 
-  const currentFact = facts[currentFactIndex];
+  const currentFact = facts[currentFactIndex % facts.length];
 
   return (
     <div className="mb-6">

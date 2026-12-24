@@ -29,18 +29,16 @@ export const useSuggestedMembers = (limit = 8) => {
           excluded = [user.id, ...(follows?.map((f) => f.following_id) ?? [])];
         }
 
-        let query = supabase
+        const query = supabase
           .from("profiles")
           .select("id, username, full_name, avatar_url, bio, follower_count")
           .not("username", "is", null)
           .order("follower_count", { ascending: false, nullsFirst: false })
           .limit(limit);
 
-        if (excluded.length > 0) {
-          query = query.not("id", "in", `(${excluded.join(",")})`);
-        }
-
-        const { data } = await query;
+        const { data } = await (excluded.length > 0
+          ? query.not("id", "in", `(${excluded.join(",")})`)
+          : query);
         setMembers((data as SuggestedMember[]) || []);
       } finally {
         setLoading(false);

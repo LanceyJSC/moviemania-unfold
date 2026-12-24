@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Plus, Loader2, Crown, Sparkles } from "lucide-react";
 import { useUserLists, FREE_LIST_LIMIT } from "@/hooks/useUserLists";
-import { useSubscription } from "@/hooks/useSubscription";
+import { useNavigate } from "react-router-dom";
 
 interface CreateListModalProps {
   trigger?: React.ReactNode;
@@ -16,14 +16,13 @@ interface CreateListModalProps {
 
 export const CreateListModal = ({ trigger, onCreated }: CreateListModalProps) => {
   const { createList, canCreateList, remainingLists, isProUser } = useUserLists();
-  const { upgradeToPro } = useSubscription();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [isPublic, setIsPublic] = useState(true);
   const [creating, setCreating] = useState(false);
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
-  const [upgrading, setUpgrading] = useState(false);
 
   const handleCreate = async () => {
     if (!name.trim()) return;
@@ -44,18 +43,6 @@ export const CreateListModal = ({ trigger, onCreated }: CreateListModalProps) =>
       setIsPublic(true);
       setShowUpgradePrompt(false);
       onCreated?.(result.data);
-    }
-  };
-
-  const handleUpgrade = async () => {
-    setUpgrading(true);
-    const result = await upgradeToPro();
-    setUpgrading(false);
-    
-    if (result.success) {
-      setShowUpgradePrompt(false);
-      // Now try to create the list again
-      handleCreate();
     }
   };
 
@@ -85,7 +72,7 @@ export const CreateListModal = ({ trigger, onCreated }: CreateListModalProps) =>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Crown className="h-5 w-5 text-amber-500" />
-                Upgrade to SceneBurn Pro
+                SceneBurn Pro is coming soon
               </DialogTitle>
             </DialogHeader>
             
@@ -96,12 +83,12 @@ export const CreateListModal = ({ trigger, onCreated }: CreateListModalProps) =>
                 </div>
                 <h3 className="text-lg font-semibold">You've reached your list limit</h3>
                 <p className="text-muted-foreground text-sm">
-                  Free users can create up to {FREE_LIST_LIMIT} lists. Upgrade to SceneBurn Pro for unlimited lists and more!
+                  Free users can create up to {FREE_LIST_LIMIT} lists. Unlimited lists are coming with SceneBurn Pro.
                 </p>
               </div>
               
               <div className="bg-muted/50 rounded-lg p-4 space-y-2">
-                <h4 className="font-medium text-sm">SceneBurn Pro includes:</h4>
+                <h4 className="font-medium text-sm">SceneBurn Pro will include:</h4>
                 <ul className="text-sm text-muted-foreground space-y-1">
                   <li className="flex items-center gap-2">
                     <span className="text-primary">✓</span> Unlimited lists
@@ -122,24 +109,17 @@ export const CreateListModal = ({ trigger, onCreated }: CreateListModalProps) =>
                 onClick={() => setShowUpgradePrompt(false)} 
                 className="h-12 touch-manipulation active:scale-95"
               >
-                Maybe Later
+                Back
               </Button>
-              <Button 
-                onClick={handleUpgrade} 
-                disabled={upgrading}
+              <Button
+                onClick={() => {
+                  handleOpenChange(false);
+                  navigate("/pro");
+                }}
                 className="h-12 touch-manipulation active:scale-95 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
               >
-                {upgrading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Upgrading...
-                  </>
-                ) : (
-                  <>
-                    <Crown className="h-4 w-4 mr-2" />
-                    Upgrade to Pro
-                  </>
-                )}
+                <Crown className="h-4 w-4 mr-2" />
+                See What's in Pro
               </Button>
             </div>
           </>

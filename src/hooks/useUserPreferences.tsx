@@ -14,7 +14,6 @@ interface UserPreferences {
   location_country?: string;
   notifications_enabled?: boolean;
   email_notifications?: boolean;
-  push_notifications?: boolean;
 }
 
 export const useUserPreferences = () => {

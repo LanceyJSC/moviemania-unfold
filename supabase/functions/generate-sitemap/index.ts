@@ -4,10 +4,12 @@ const corsHeaders = {
   'Access-Control-Allow-Origin': 'https://sceneburn.com',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Content-Type': 'application/xml',
+  'Cache-Control': 'public, max-age=3600',
 };
 
 const SITE_URL = 'https://sceneburn.com';
-const TMDB_API_KEY = Deno.env.get('TMDB_API_KEY') || Deno.env.get('VITE_TMDB_API_KEY');
+const TMDB_API_KEY = Deno.env.get('TMDB_API_KEY') || Deno.env.get('VITE_TMDB_API_KEY')
+  || '8265bd1679663a7ea12ac168da84d2e8'; // same public key the website uses
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 
@@ -25,7 +27,6 @@ async function fetchTMDBMovies(): Promise<SitemapUrl[]> {
   }
 
   const urls: SitemapUrl[] = [];
-  const today = new Date().toISOString().split('T')[0];
 
   try {
     // Fetch multiple pages of popular movies
@@ -38,7 +39,6 @@ async function fetchTMDBMovies(): Promise<SitemapUrl[]> {
       for (const movie of data.results || []) {
         urls.push({
           loc: `${SITE_URL}/movie/${movie.id}`,
-          lastmod: today,
           changefreq: 'weekly',
           priority: '0.8'
         });
@@ -56,7 +56,6 @@ async function fetchTMDBMovies(): Promise<SitemapUrl[]> {
       if (!urls.some(u => u.loc === `${SITE_URL}/movie/${movie.id}`)) {
         urls.push({
           loc: `${SITE_URL}/movie/${movie.id}`,
-          lastmod: today,
           changefreq: 'daily',
           priority: '0.9'
         });
@@ -76,7 +75,6 @@ async function fetchTMDBTVShows(): Promise<SitemapUrl[]> {
   }
 
   const urls: SitemapUrl[] = [];
-  const today = new Date().toISOString().split('T')[0];
 
   try {
     // Fetch multiple pages of popular TV shows
@@ -89,7 +87,6 @@ async function fetchTMDBTVShows(): Promise<SitemapUrl[]> {
       for (const show of data.results || []) {
         urls.push({
           loc: `${SITE_URL}/tv/${show.id}`,
-          lastmod: today,
           changefreq: 'weekly',
           priority: '0.8'
         });
@@ -106,7 +103,6 @@ async function fetchTMDBTVShows(): Promise<SitemapUrl[]> {
       if (!urls.some(u => u.loc === `${SITE_URL}/tv/${show.id}`)) {
         urls.push({
           loc: `${SITE_URL}/tv/${show.id}`,
-          lastmod: today,
           changefreq: 'daily',
           priority: '0.9'
         });
@@ -119,35 +115,43 @@ async function fetchTMDBTVShows(): Promise<SitemapUrl[]> {
   return urls;
 }
 
-async function fetchBlogPosts(): Promise<SitemapUrl[]> {
-  const urls: SitemapUrl[] = [];
-
+async function fetchRows(path: string): Promise<Record<string, string>[]> {
+  const rows: Record<string, string>[] = [];
+  const pageSize = 1000;
   try {
-    const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/blog_posts?status=eq.published&select=slug,published_at,updated_at`,
-      {
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-        }
-      }
-    );
-    
-    const posts = await response.json();
-    
-    for (const post of posts || []) {
-      urls.push({
-        loc: `${SITE_URL}/blog/${post.slug}`,
-        lastmod: (post.updated_at || post.published_at || new Date().toISOString()).split('T')[0],
-        changefreq: 'weekly',
-        priority: '0.7'
+    for (let offset = 0; offset < 20000; offset += pageSize) {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}&limit=${pageSize}&offset=${offset}`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
       });
+      if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+      const page = await response.json();
+      rows.push(...page);
+      if (page.length < pageSize) break;
     }
   } catch (error) {
-    console.error('Error fetching blog posts:', error);
+    console.error(`Error fetching ${path}:`, error);
   }
+  return rows;
+}
 
-  return urls;
+async function fetchArticles(table: 'blog_posts' | 'news_articles', section: 'blog' | 'news'): Promise<SitemapUrl[]> {
+  const rows = await fetchRows(`${table}?status=eq.published&select=slug,published_at,updated_at&order=published_at.desc,id`);
+  return rows.map((row) => ({
+    loc: `${SITE_URL}/${section}/${encodeURIComponent(row.slug)}`,
+    lastmod: (row.updated_at || row.published_at)?.split('T')[0],
+    changefreq: section === 'news' ? 'monthly' : 'weekly',
+    priority: '0.7',
+  }));
+}
+
+async function fetchPublicLists(): Promise<SitemapUrl[]> {
+  const rows = await fetchRows('user_lists?is_public=eq.true&select=id,updated_at&order=id');
+  return rows.map((row) => ({
+    loc: `${SITE_URL}/lists/${row.id}`,
+    lastmod: row.updated_at?.split('T')[0],
+    changefreq: 'weekly',
+    priority: '0.5',
+  }));
 }
 
 function generateSitemapXML(urls: SitemapUrl[]): string {
@@ -164,57 +168,53 @@ function generateSitemapXML(urls: SitemapUrl[]): string {
   <!-- Static Pages -->
   <url>
     <loc>${SITE_URL}/</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>${SITE_URL}/movies</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>${SITE_URL}/tv-shows</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>${SITE_URL}/search</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>${SITE_URL}/genres</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>${SITE_URL}/blog</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>${SITE_URL}/lists</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>${SITE_URL}/recommendations</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>${SITE_URL}/pro</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>${SITE_URL}/news</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${SITE_URL}/members</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
   </url>
   ${urlEntries}
 </urlset>`;
@@ -230,16 +230,18 @@ serve(async (req) => {
     console.log('Generating sitemap...');
 
     // Fetch all URLs in parallel
-    const [movieUrls, tvUrls, blogUrls] = await Promise.all([
+    const [movieUrls, tvUrls, blogUrls, newsUrls, listUrls] = await Promise.all([
       fetchTMDBMovies(),
       fetchTMDBTVShows(),
-      fetchBlogPosts()
+      fetchArticles('blog_posts', 'blog'),
+      fetchArticles('news_articles', 'news'),
+      fetchPublicLists()
     ]);
 
-    console.log(`Found ${movieUrls.length} movies, ${tvUrls.length} TV shows, ${blogUrls.length} blog posts`);
+    console.log(`Found ${movieUrls.length} movies, ${tvUrls.length} TV shows, ${blogUrls.length} blog posts, ${newsUrls.length} news articles, ${listUrls.length} lists`);
 
     // Combine all URLs
-    const allUrls = [...movieUrls, ...tvUrls, ...blogUrls];
+    const allUrls = [...movieUrls, ...tvUrls, ...blogUrls, ...newsUrls, ...listUrls];
 
     // Generate XML
     const xml = generateSitemapXML(allUrls);
@@ -253,7 +255,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ error: 'Failed to generate sitemap' }),
       {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
         status: 500
       }
     );

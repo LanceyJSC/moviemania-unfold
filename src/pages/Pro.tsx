@@ -3,9 +3,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useSubscription } from '@/hooks/useSubscription';
-import { useAuth } from '@/hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { ProBadge } from '@/components/ProBadge';
 import { MobileHeader } from '@/components/MobileHeader';
 import { DesktopHeader } from '@/components/DesktopHeader';
@@ -96,23 +93,7 @@ const FAQ_ITEMS = [
 ];
 
 export default function Pro() {
-  const { user } = useAuth();
-  const { isProUser, upgradeToPro, loading } = useSubscription();
-  const navigate = useNavigate();
-
-  const handleUpgrade = async () => {
-    if (!user) {
-      navigate('/auth');
-      return;
-    }
-    
-    const result = await upgradeToPro();
-    if (result.success) {
-      toast.success('Welcome to SceneBurn Pro!');
-    } else {
-      toast.error(result.error || 'Failed to upgrade');
-    }
-  };
+  const { isProUser } = useSubscription();
 
   return (
     <div className="min-h-screen bg-background">
@@ -131,7 +112,7 @@ export default function Pro() {
               Unlock the Full <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 to-orange-500">SceneBurn</span> Experience
             </h1>
             <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-              Upgrade to Pro for unlimited features, personalized discovery, and exclusive insights into your viewing habits.
+              SceneBurn Pro will bring unlimited features, personalized discovery, and exclusive insights into your viewing habits.
             </p>
             
             {isProUser ? (
@@ -141,13 +122,12 @@ export default function Pro() {
               </div>
             ) : (
               <Button
-                onClick={handleUpgrade}
-                disabled={loading}
+                disabled
                 size="lg"
                 className="h-14 px-8 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold text-lg shadow-lg shadow-amber-500/25"
               >
                 <Crown className="h-5 w-5 mr-2" />
-                {loading ? 'Upgrading...' : 'Upgrade to Pro'}
+                Coming Soon
               </Button>
             )}
           </div>
@@ -223,18 +203,17 @@ export default function Pro() {
             <Card className="bg-gradient-to-br from-amber-500/10 to-orange-500/10 border-amber-500/30">
               <CardContent className="p-6 md:p-8 text-center space-y-4">
                 <Crown className="h-12 w-12 mx-auto text-amber-500" />
-                <h2 className="text-2xl font-bold text-foreground">Ready to Go Pro?</h2>
+                <h2 className="text-2xl font-bold text-foreground">Pro Is Coming Soon</h2>
                 <p className="text-muted-foreground max-w-md mx-auto">
-                  Join thousands of movie lovers who've upgraded their SceneBurn experience.
+                  SceneBurn Pro isn't on sale yet. Everything in the Free column is available now.
                 </p>
                 <Button
-                  onClick={handleUpgrade}
-                  disabled={loading}
+                  disabled
                   size="lg"
                   className="h-14 px-8 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold text-lg"
                 >
                   <Crown className="h-5 w-5 mr-2" />
-                  {loading ? 'Upgrading...' : 'Upgrade to Pro'}
+                  Coming Soon
                 </Button>
               </CardContent>
             </Card>

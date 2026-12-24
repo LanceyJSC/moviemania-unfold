@@ -33,3 +33,4 @@ Disallow: /stats
 Disallow: /achievements
 
 Sitemap: https://sceneburn.com/sitemap.xml
+Sitemap: https://rlwfnqvqvfbitmqrwqzy.supabase.co/functions/v1/generate-sitemap

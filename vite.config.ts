@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => ({
           },
           {
             src: '/sceneburn-icon.png',
-            sizes: '180x180',
+            sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           }
@@ -92,7 +92,8 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MB limit
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Images are left out: icons come from includeAssets/manifest, splash screens load on demand
+        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/api\.themoviedb\.org\/.*/i,

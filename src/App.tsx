@@ -1,6 +1,7 @@
 
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
@@ -11,48 +12,53 @@ import { GlobalTrailerModal } from "@/components/GlobalTrailerModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import Index from "./pages/Index";
-import Search from "./pages/Search";
-import Movies from "./pages/Movies";
-import TVShows from "./pages/TVShows";
-import TVShowDetail from "./pages/TVShowDetail";
-import SeasonDetail from "./pages/SeasonDetail";
-import EpisodeDetail from "./pages/EpisodeDetail";
-import TVShowReviews from "./pages/TVShowReviews";
-import SeasonReviews from "./pages/SeasonReviews";
-import MovieReviews from "./pages/MovieReviews";
-import ActorDetail from "./pages/ActorDetail";
-import CategoryPage from "./pages/CategoryPage";
-import Collection from "./pages/Collection";
-import Profile from "./pages/Profile";
-import Auth from "./pages/Auth";
-import NotFound from "./pages/NotFound";
-import Genres from "./pages/Genres";
-import Notifications from "./pages/Notifications";
-import { Recommendations } from "./pages/Recommendations";
-import Members from "./pages/Members";
-import UserProfile from "./pages/UserProfile";
-import Lists from "./pages/Lists";
-import ListDetail from "./pages/ListDetail";
-import Activity from "./pages/Activity";
-import MyReviews from "./pages/MyReviews";
-import Stats from "./pages/Stats";
-import Achievements from "./pages/Achievements";
-import CastCrew from "./pages/CastCrew";
-import Wrapped from "./pages/Wrapped";
-import Admin from "./pages/Admin";
-import Pro from "./pages/Pro";
-import Blog from "./pages/Blog";
-import BlogArticle from "./pages/BlogArticle";
-import News from "./pages/News";
-import NewsArticle from "./pages/NewsArticle";
-import Terms from "./pages/Terms";
-import Privacy from "./pages/Privacy";
 import { CookieConsent } from "@/components/CookieConsent";
 import { SiteFooter } from "@/components/SiteFooter";
 
+// The homepage ships in the main bundle; every other page is downloaded when first opened.
+const Search = lazy(() => import("./pages/Search"));
+const Movies = lazy(() => import("./pages/Movies"));
+const TVShows = lazy(() => import("./pages/TVShows"));
+const TVShowDetail = lazy(() => import("./pages/TVShowDetail"));
+const SeasonDetail = lazy(() => import("./pages/SeasonDetail"));
+const EpisodeDetail = lazy(() => import("./pages/EpisodeDetail"));
+const TVShowReviews = lazy(() => import("./pages/TVShowReviews"));
+const SeasonReviews = lazy(() => import("./pages/SeasonReviews"));
+const MovieReviews = lazy(() => import("./pages/MovieReviews"));
+const ActorDetail = lazy(() => import("./pages/ActorDetail"));
+const CategoryPage = lazy(() => import("./pages/CategoryPage"));
+const Collection = lazy(() => import("./pages/Collection"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Auth = lazy(() => import("./pages/Auth"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Genres = lazy(() => import("./pages/Genres"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const Recommendations = lazy(() => import("./pages/Recommendations").then((m) => ({ default: m.Recommendations })));
+const Members = lazy(() => import("./pages/Members"));
+const UserProfile = lazy(() => import("./pages/UserProfile"));
+const Lists = lazy(() => import("./pages/Lists"));
+const ListDetail = lazy(() => import("./pages/ListDetail"));
+const Activity = lazy(() => import("./pages/Activity"));
+const MyReviews = lazy(() => import("./pages/MyReviews"));
+const Stats = lazy(() => import("./pages/Stats"));
+const Achievements = lazy(() => import("./pages/Achievements"));
+const CastCrew = lazy(() => import("./pages/CastCrew"));
+const Wrapped = lazy(() => import("./pages/Wrapped"));
+const Admin = lazy(() => import("./pages/Admin"));
+const Pro = lazy(() => import("./pages/Pro"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogArticle = lazy(() => import("./pages/BlogArticle"));
+const News = lazy(() => import("./pages/News"));
+const NewsArticle = lazy(() => import("./pages/NewsArticle"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const MovieDetail = lazy(() => import("./pages/MovieDetail"));
 
-// Import MovieDetail separately to resolve bundling issue
-import MovieDetail from "./pages/MovieDetail";
+const PageLoader = () => (
+  <div className="min-h-screen bg-background flex items-center justify-center" role="status" aria-label="Loading page">
+    <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+  </div>
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -81,6 +87,7 @@ const App = () => {
                         <GlobalTrailerModal />
                         <BrowserRouter>
                           <ScrollToTop />
+                          <Suspense fallback={<PageLoader />}>
                           <Routes>
                             <Route path="/" element={<Index />} />
                             <Route path="/search" element={<Search />} />
@@ -123,6 +130,7 @@ const App = () => {
                             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                             <Route path="*" element={<NotFound />} />
                           </Routes>
+                          </Suspense>
                           <SiteFooter />
                         </BrowserRouter>
 

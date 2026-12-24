@@ -1,4 +1,4 @@
-import { Crown, Sparkles, X } from 'lucide-react';
+import { Crown, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -8,8 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ProBadge } from './ProBadge';
-import { useSubscription } from '@/hooks/useSubscription';
-import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 
 interface ProUpgradeModalProps {
   isOpen: boolean;
@@ -19,17 +18,7 @@ interface ProUpgradeModalProps {
 }
 
 export const ProUpgradeModal = ({ isOpen, onClose, feature, description }: ProUpgradeModalProps) => {
-  const { upgradeToPro } = useSubscription();
-
-  const handleUpgrade = async () => {
-    const result = await upgradeToPro();
-    if (result.success) {
-      toast.success('Welcome to SceneBurn Pro!');
-      onClose();
-    } else {
-      toast.error(result.error || 'Failed to upgrade');
-    }
-  };
+  const navigate = useNavigate();
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -42,7 +31,7 @@ export const ProUpgradeModal = ({ isOpen, onClose, feature, description }: ProUp
             Unlock {feature}
           </DialogTitle>
           <DialogDescription className="text-center">
-            {description || `${feature} is part of SceneBurn Pro. Upgrade to unlock advanced features and enhance your movie discovery experience.`}
+            {description || `${feature} is part of SceneBurn Pro. It will unlock advanced features and enhance your movie discovery experience.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -72,31 +61,21 @@ export const ProUpgradeModal = ({ isOpen, onClose, feature, description }: ProUp
             </ul>
           </div>
 
+          <p className="text-center text-sm text-muted-foreground">Pro isn't on sale yet. It's coming soon.</p>
+
           <Button
-            onClick={handleUpgrade}
+            onClick={() => {
+              onClose();
+              navigate('/pro');
+            }}
             className="w-full h-12 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold"
           >
             <Crown className="h-4 w-4 mr-2" />
-            Upgrade to Pro
+            See What's in Pro
           </Button>
-          
-          <Button
-            variant="ghost"
-            onClick={onClose}
-            className="w-full"
-          >
-            Maybe Later
-          </Button>
-          
-          <Button
-            variant="link"
-            onClick={() => {
-              onClose();
-              window.location.href = '/pro';
-            }}
-            className="w-full text-amber-500 hover:text-amber-400"
-          >
-            Learn more about Pro
+
+          <Button variant="ghost" onClick={onClose} className="w-full">
+            Close
           </Button>
         </div>
       </DialogContent>
