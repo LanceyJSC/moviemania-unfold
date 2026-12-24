@@ -1,10 +1,7 @@
 project_id = "rlwfnqvqvfbitmqrwqzy"
 
-[functions.scrape-showtimes]
-verify_jwt = false
-
 [functions.generate-sitemap]
 verify_jwt = false
 
-[functions.lovable-ai-news]
+[functions.fetch-news]
 verify_jwt = false

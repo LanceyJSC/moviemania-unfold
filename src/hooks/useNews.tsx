@@ -135,13 +135,13 @@ export const useDeleteNews = () => {
   });
 };
 
-// Fetch news using Lovable AI (free)
+// Fetch the latest news from the RSS feeds
 export const useFetchNews = () => {
   const queryClient = useQueryClient();
   
   return useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("lovable-ai-news");
+      const { data, error } = await supabase.functions.invoke("fetch-news");
 
       if (error) throw error;
       return data;
