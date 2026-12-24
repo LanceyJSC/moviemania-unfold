@@ -9,12 +9,14 @@ import { Activity as ActivityIcon, Users } from "lucide-react";
 import { ActivityFeed } from "@/components/ActivityFeed";
 import { SuggestedMembers } from "@/components/SuggestedMembers";
 import { useAuth } from "@/hooks/useAuth";
+import { useSiteContent } from "@/hooks/useSiteContent";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { PullToRefresh } from "@/components/PullToRefresh";
 
 const Activity = () => {
   const { user } = useAuth();
+  const { hasCommunity } = useSiteContent();
   const queryClient = useQueryClient();
 
   const handleRefresh = useCallback(async () => {
@@ -51,26 +53,32 @@ const Activity = () => {
             <>
               <div className="flex items-center justify-between mb-4">
                 <p className="text-sm text-muted-foreground">
-                  Recent activity from you and people you follow
+                  {hasCommunity ? 'Recent activity from you and people you follow' : 'Your recent activity'}
                 </p>
-                <Link to="/members">
-                  <Button variant="outline" size="sm">
-                    <Users className="h-4 w-4 mr-2" />
-                    Find Members
-                  </Button>
-                </Link>
+                {hasCommunity && (
+                  <Link to="/members">
+                    <Button variant="outline" size="sm">
+                      <Users className="h-4 w-4 mr-2" />
+                      Find Members
+                    </Button>
+                  </Link>
+                )}
               </div>
 
               <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
                 <div className="min-w-0 space-y-4">
-                  <div className="lg:hidden">
-                    <SuggestedMembers title="Suggested members" limit={6} />
-                  </div>
+                  {hasCommunity && (
+                    <div className="lg:hidden">
+                      <SuggestedMembers title="Suggested members" limit={6} />
+                    </div>
+                  )}
                   <ActivityFeed />
                 </div>
-                <aside className="hidden lg:block space-y-4">
-                  <SuggestedMembers title="Suggested members" limit={6} variant="list" />
-                </aside>
+                {hasCommunity && (
+                  <aside className="hidden lg:block space-y-4">
+                    <SuggestedMembers title="Suggested members" limit={6} variant="list" />
+                  </aside>
+                )}
               </div>
             </>
           )}

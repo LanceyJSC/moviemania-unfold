@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useEnhancedWatchlist } from '@/hooks/useEnhancedWatchlist';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useUserStats } from '@/hooks/useUserStats';
+import { levelFromPoints } from '@/lib/watchStats';
 import { useDiary } from '@/hooks/useDiary';
 import { useUserStateContext } from '@/contexts/UserStateContext';
 import { tmdbService, Movie } from '@/lib/tmdb';
@@ -335,10 +336,8 @@ const Collection = () => {
 
   const totalWatched = (stats?.total_movies_watched || 0) + (stats?.total_tv_shows_watched || 0);
   const totalHours = (stats?.total_hours_watched || 0) + (stats?.total_tv_hours_watched || 0);
-  const level = stats?.level || 1;
-  const xp = stats?.experience_points || 0;
-  const xpForNextLevel = level * 20;
-  const xpProgress = Math.min((xp % xpForNextLevel) / xpForNextLevel * 100, 100);
+  const { level, earned, needed } = levelFromPoints(stats?.experience_points || 0);
+  const xpProgress = (earned / needed) * 100;
 
   const renderEmptyState = (icon: React.ReactNode, title: string, description: string) => (
     <Card className="p-8 sm:p-12 text-center border-dashed">
@@ -479,7 +478,7 @@ const Collection = () => {
                   <TrendingUp className="h-3 w-3" />
                   Level {level} Progress
                 </span>
-                <span>{xp % xpForNextLevel}/{xpForNextLevel} XP</span>
+                <span>{earned}/{needed} XP</span>
               </div>
               <div className="h-2 bg-muted rounded-full overflow-hidden">
                 <div 

@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      up_next_hidden: {
+        Row: { created_at: string; tv_id: number; user_id: string }
+        Insert: { created_at?: string; tv_id: number; user_id: string }
+        Update: { created_at?: string; tv_id?: number; user_id?: string }
+        Relationships: []
+      }
       activity_comments: {
         Row: {
           activity_id: string

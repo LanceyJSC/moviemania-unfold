@@ -150,7 +150,7 @@ const Notifications = () => {
               <Bell className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
               <h3 className="text-lg font-semibold mb-2">No Notifications</h3>
               <p className="text-muted-foreground">
-                You're all caught up! New notifications will appear here.
+                You're all caught up. We'll tell you here when a show you watch has a new episode, or a film on your watchlist comes out.
               </p>
             </CardContent>
           </Card>
@@ -165,6 +165,9 @@ const Notifications = () => {
                 onClick={() => {
                   if (!notification.read_at) {
                     markAsRead(notification.id);
+                  }
+                  if (typeof notification.data?.link === 'string' && notification.data.link.startsWith('/')) {
+                    navigate(notification.data.link);
                   }
                 }}
               >

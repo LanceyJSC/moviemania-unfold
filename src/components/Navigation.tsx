@@ -3,12 +3,14 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Home, Search, User, LogIn, Film, Tv, LayoutGrid, MoreHorizontal, Newspaper, BookOpen, Activity, ListChecks, Users, BarChart3, Award, Bell, Crown, Gift, Shield, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSiteContent } from "@/hooks/useSiteContent";
+import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { useProfileContext } from "@/contexts/ProfileContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-const MoreMenuItem = ({ path, icon: Icon, label, onClose }: { path: string; icon: any; label: string; onClose: () => void }) => {
+const MoreMenuItem = ({ path, icon: Icon, label, badge = 0, onClose }: { path: string; icon: any; label: string; badge?: number; onClose: () => void }) => {
   const location = useLocation();
   const isActive = location.pathname === path;
   
@@ -23,6 +25,7 @@ const MoreMenuItem = ({ path, icon: Icon, label, onClose }: { path: string; icon
     >
       <Icon className="h-5 w-5 flex-shrink-0" />
       <span className="text-sm font-medium">{label}</span>
+      {badge > 0 && <span className="ml-auto rounded-full bg-cinema-red px-2 text-xs font-semibold text-white">{badge}</span>}
     </Link>
   );
 };
@@ -32,6 +35,8 @@ export const Navigation = () => {
   const { user } = useAuth();
   const { profile } = useProfileContext();
   const { role } = useUserRole();
+  const { isVisible } = useSiteContent();
+  const unread = useUnreadNotifications();
   const [showMore, setShowMore] = useState(false);
   
   const profileLabel = profile?.username 
@@ -52,7 +57,7 @@ export const Navigation = () => {
     { path: "/auth", icon: LogIn, label: "Sign In" }
   ];
 
-  const moreItems = user ? [
+  const allMoreItems = user ? [
     { path: "/profile", icon: User, label: profileLabel },
     { path: "/notifications", icon: Bell, label: "Notifications" },
     { path: "/activity", icon: Activity, label: "Activity" },
@@ -77,6 +82,7 @@ export const Navigation = () => {
     { path: "/pro", icon: Crown, label: "Pro" },
   ];
 
+  const moreItems = allMoreItems.filter((item) => isVisible(item.path));
 
   const isMoreActive = moreItems.some(item => location.pathname === item.path);
 
@@ -118,7 +124,10 @@ export const Navigation = () => {
                 isMoreActive ? 'text-cinema-red' : 'text-white/70'
               }`}
             >
-              <MoreHorizontal className="h-5 w-5 mb-0.5 flex-shrink-0" />
+              <span className="relative">
+                <MoreHorizontal className="h-5 w-5 mb-0.5 flex-shrink-0" />
+                {unread > 0 && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-cinema-red" aria-label={`${unread} unread notifications`} />}
+              </span>
               <span className="text-[9px] font-medium text-center whitespace-nowrap">
                 More
               </span>
@@ -138,6 +147,7 @@ export const Navigation = () => {
                 path={item.path} 
                 icon={item.icon} 
                 label={item.label}
+                badge={item.path === "/notifications" ? unread : 0}
                 onClose={() => setShowMore(false)}
               />
             ))}

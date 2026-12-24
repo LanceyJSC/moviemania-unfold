@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Users, Eye, Star, Heart, ListPlus, Bookmark } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSiteContent } from "@/hooks/useSiteContent";
 import { useActivityFeed } from "@/hooks/useActivityFeed";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ const timeAgo = (iso: string) => {
 
 export const NetworkActivity = () => {
   const { user } = useAuth();
+  const { hasCommunity } = useSiteContent();
   const { activities, loading } = useActivityFeed();
 
   const items = useMemo(() => {
@@ -40,6 +42,7 @@ export const NetworkActivity = () => {
   }, [activities, user?.id]);
 
   if (!user) {
+    if (!hasCommunity) return null;
     return (
       <section className="mb-6 sm:mb-12">
         <div className="rounded-2xl border border-border bg-card/40 p-5 sm:p-8 text-center">
@@ -61,6 +64,7 @@ export const NetworkActivity = () => {
   if (loading) return null;
 
   if (items.length === 0) {
+    if (!hasCommunity) return null;
     return (
       <section className="mb-6 sm:mb-12">
         <SuggestedMembers title="Find your people" />

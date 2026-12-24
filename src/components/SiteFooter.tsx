@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { useSiteContent } from "@/hooks/useSiteContent";
 
 const groups = [
   {
@@ -39,6 +40,7 @@ const HIDDEN_ON = ["/wrapped", "/auth"];
 
 export const SiteFooter = () => {
   const { pathname } = useLocation();
+  const { isVisible } = useSiteContent();
   if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null;
 
   return (
@@ -53,7 +55,7 @@ export const SiteFooter = () => {
               </span>
             </Link>
             <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
-              Track what you watch. See what your people are watching.
+              Track what you watch. Never lose your place.
             </p>
           </div>
 
@@ -63,7 +65,7 @@ export const SiteFooter = () => {
                 {group.title}
               </h3>
               <ul className="space-y-2">
-                {group.links.map((link) => (
+                {group.links.filter((link) => isVisible(link.to)).map((link) => (
                   <li key={link.to}>
                     <Link
                       to={link.to}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -14,6 +15,7 @@ interface Notification {
 
 export const useNotifications = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -52,6 +54,7 @@ export const useNotifications = () => {
         .eq('user_id', user.id);
 
       if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ['unread-notifications'] });
 
       setNotifications(prev =>
         prev.map(n =>
@@ -77,6 +80,7 @@ export const useNotifications = () => {
         .is('read_at', null);
 
       if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ['unread-notifications'] });
 
       setNotifications(prev =>
         prev.map(n => ({ ...n, read_at: n.read_at || new Date().toISOString() }))

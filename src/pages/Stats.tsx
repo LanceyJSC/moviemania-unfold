@@ -13,12 +13,12 @@ import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useTasteProfile } from "@/hooks/useTasteProfile";
-import { supabase } from "@/integrations/supabase/client";
+import { loadWatchStats } from "@/lib/loadWatchStats";
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, LineChart, Line, Area, AreaChart
 } from "recharts";
-import { format, subMonths, startOfMonth, endOfMonth, parseISO } from "date-fns";
+import { format, subMonths, startOfMonth } from "date-fns";
 
 interface MonthlyData {
   month: string;
@@ -73,105 +73,33 @@ export const Stats = () => {
     setIsLoading(true);
 
     try {
-      // Get movie diary entries for the last 12 months
-      const twelveMonthsAgo = subMonths(new Date(), 12);
-      
-      const { data: movieDiary } = await supabase
-        .from('movie_diary')
-        .select('watched_date, runtime, rating')
-        .eq('user_id', user.id)
-        .gte('watched_date', twelveMonthsAgo.toISOString());
+      const { movieDiary, tvDiary, ratings: allRatings, reviewCount, totals } = await loadWatchStats(user.id);
+      const ratings = allRatings.filter((r) => r.rating);
 
-      const { data: tvDiary } = await supabase
-        .from('tv_diary')
-        .select('watched_date, runtime, rating')
-        .eq('user_id', user.id)
-        .gte('watched_date', twelveMonthsAgo.toISOString());
-
-      // Get ALL ratings for distribution and counts (includes both movies and TV)
-      const { data: ratings } = await supabase
-        .from('user_ratings')
-        .select('movie_id, rating, media_type, created_at')
-        .eq('user_id', user.id)
-        .not('rating', 'is', null)
-        .order('created_at', { ascending: false });
-
-      // Get reviews count
-      const { count: reviewsCount } = await supabase
-        .from('user_reviews')
-        .select('id', { count: 'exact' })
-        .eq('user_id', user.id);
-
-      // Get user stats for streak
-      const { data: userStats } = await supabase
-        .from('user_stats')
-        .select('watching_streak, favorite_genres')
-        .eq('user_id', user.id)
-        .single();
-
-      // Process monthly data from diary entries
-      const monthlyMap = new Map<string, { movies: number; tvShows: number; hours: number }>();
-      
-      // Initialize last 6 months
+      // Last 6 months, keyed by year as well so last December isn't added to this one
+      const monthly = new Map<string, MonthlyData>();
       for (let i = 5; i >= 0; i--) {
-        const monthDate = subMonths(new Date(), i);
-        const monthKey = format(monthDate, 'MMM');
-        monthlyMap.set(monthKey, { movies: 0, tvShows: 0, hours: 0 });
+        const date = subMonths(startOfMonth(new Date()), i);
+        monthly.set(format(date, 'yyyy-MM'), { month: format(date, 'MMM'), movies: 0, tvShows: 0, hours: 0 });
       }
-
-      movieDiary?.forEach(entry => {
-        const monthKey = format(parseISO(entry.watched_date), 'MMM');
-        if (monthlyMap.has(monthKey)) {
-          const current = monthlyMap.get(monthKey)!;
-          current.movies += 1;
-          current.hours += (entry.runtime || 120) / 60;
-        }
-      });
-
-      tvDiary?.forEach(entry => {
-        const monthKey = format(parseISO(entry.watched_date), 'MMM');
-        if (monthlyMap.has(monthKey)) {
-          const current = monthlyMap.get(monthKey)!;
-          current.tvShows += 1;
-          current.hours += (entry.runtime || 45) / 60;
-        }
-      });
-
-      // Also add ratings activity to monthly chart (use created_at as fallback)
-      ratings?.forEach(rating => {
-        const createdAt = rating.created_at;
-        if (createdAt) {
-          const ratingDate = new Date(createdAt);
-          if (ratingDate >= twelveMonthsAgo) {
-            const monthKey = format(ratingDate, 'MMM');
-            if (monthlyMap.has(monthKey)) {
-              const current = monthlyMap.get(monthKey)!;
-              // Only add if not already counted in diary
-              if (rating.media_type === 'movie') {
-                // Check if movie diary is empty, then count from ratings
-                if (!movieDiary || movieDiary.length === 0) {
-                  current.movies += 1;
-                  current.hours += 2; // Assume 2 hours for movies
-                }
-              } else if (rating.media_type === 'tv') {
-                // TV ratings don't add to episode count (tv_diary has episodes)
-              }
-            }
-          }
-        }
-      });
-
-      const monthlyArray = Array.from(monthlyMap.entries()).map(([month, data]) => ({
-        month,
-        movies: data.movies,
-        tvShows: data.tvShows,
-        hours: Math.round(data.hours)
-      }));
+      const addTo = (date: string | null, kind: 'movies' | 'tvShows', minutes: number) => {
+        const month = date && monthly.get(date.slice(0, 7));
+        if (!month) return;
+        month[kind] += 1;
+        month.hours += minutes / 60;
+      };
+      movieDiary.forEach((m) => addTo(m.watched_date, 'movies', m.runtime || 120));
+      tvDiary.forEach((e) => addTo(e.watched_date, 'tvShows', e.runtime || 45));
+      const inDiary = new Set(movieDiary.map((m) => m.movie_id));
+      allRatings
+        .filter((r) => r.media_type !== 'tv' && !inDiary.has(r.movie_id))
+        .forEach((r) => addTo(r.created_at, 'movies', 120));
+      const monthlyArray = [...monthly.values()].map((m) => ({ ...m, hours: Math.round(m.hours) }));
 
       setMonthlyData(monthlyArray);
 
       // Count the real genres of the most recent titles
-      const recent = (ratings || []).slice(0, 60);
+      const recent = ratings.slice(0, 60);
       const details = await Promise.allSettled(
         recent.map((r) => r.media_type === 'tv' ? tmdbService.getTVShowDetails(r.movie_id) : tmdbService.getMovieDetails(r.movie_id))
       );
@@ -187,69 +115,17 @@ export const Stats = () => {
           .map(([name, value], index) => ({ name, value, color: GENRE_COLORS[index % GENRE_COLORS.length] }))
       );
 
-      // Process rating distribution (1-5 scale) - include ALL ratings
-      const ratingMap = new Map<number, number>();
-      for (let i = 1; i <= 5; i++) {
-        ratingMap.set(i, 0);
-      }
-      
-      // Add ratings from user_ratings table
-      ratings?.forEach(r => {
-        if (r.rating && r.rating >= 1 && r.rating <= 5) {
-          ratingMap.set(r.rating, (ratingMap.get(r.rating) || 0) + 1);
-        }
-      });
-
-      // Also add ratings from diary entries if they have ratings
-      movieDiary?.forEach(m => {
-        if (m.rating && m.rating >= 1 && m.rating <= 5) {
-          ratingMap.set(m.rating, (ratingMap.get(m.rating) || 0) + 1);
-        }
-      });
-
-      tvDiary?.forEach(t => {
-        if (t.rating && t.rating >= 1 && t.rating <= 5) {
-          ratingMap.set(t.rating, (ratingMap.get(t.rating) || 0) + 1);
-        }
-      });
-
       setRatingDistribution(
-        Array.from(ratingMap.entries()).map(([rating, count]) => ({ rating, count }))
+        [1, 2, 3, 4, 5].map((rating) => ({ rating, count: ratings.filter((r) => Math.round(r.rating!) === rating).length }))
       );
 
-      // Calculate totals - combine diary AND ratings
-      const movieDiaryCount = movieDiary?.length || 0;
-      const tvDiaryCount = tvDiary?.length || 0;
-      
-      // Count unique movies/TV from ratings that may not be in diary
-      const movieRatingsCount = ratings?.filter(r => r.media_type === 'movie').length || 0;
-      const tvRatingsCount = ratings?.filter(r => r.media_type === 'tv').length || 0;
-      
-      // Use the higher count between diary and ratings for each type
-      const totalMovies = Math.max(movieDiaryCount, movieRatingsCount);
-      const totalTVEpisodes = tvDiaryCount; // TV diary has episodes, ratings don't
-      
-      // Calculate hours from diary entries
-      const movieHours = movieDiary?.reduce((sum, e) => sum + ((e.runtime || 120) / 60), 0) || 0;
-      const tvHours = tvDiary?.reduce((sum, e) => sum + ((e.runtime || 45) / 60), 0) || 0;
-      
-      // If no movie diary but has movie ratings, estimate hours
-      const estimatedMovieHours = movieDiaryCount === 0 && movieRatingsCount > 0 
-        ? movieRatingsCount * 2 // Assume 2 hours per movie
-        : movieHours;
-      
-      const allRatings = ratings?.filter(r => r.rating).map(r => r.rating!) || [];
-      const avgRating = allRatings.length > 0 
-        ? allRatings.reduce((a, b) => a + b, 0) / allRatings.length 
-        : 0;
-
       setTotalStats({
-        movies: totalMovies,
-        tvShows: totalTVEpisodes,
-        totalHours: Math.round(estimatedMovieHours + tvHours),
-        avgRating: Math.round(avgRating * 10) / 10,
-        streak: userStats?.watching_streak || 0,
-        reviewsWritten: reviewsCount || 0
+        movies: totals.movies,
+        tvShows: totals.episodes,
+        totalHours: totals.movieHours + totals.tvHours,
+        avgRating: totals.averageRating,
+        streak: totals.streak,
+        reviewsWritten: reviewCount
       });
 
     } catch (error) {
@@ -284,6 +160,7 @@ export const Stats = () => {
       <MobileHeader title="Your Stats" />
       
       <div className="container mx-auto px-4 py-6 space-y-6">
+        <h2 className="text-sm font-semibold text-muted-foreground">All time</h2>
         {/* Quick Stats Grid */}
         <div className="grid grid-cols-2 gap-3">
           <Card className="bg-gradient-to-br from-cinema-red/20 to-cinema-red/5 border-cinema-red/20">
@@ -336,7 +213,7 @@ export const Stats = () => {
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Current Streak</p>
-                <p className="text-xl font-bold text-foreground">{totalStats.streak} days</p>
+                <p className="text-xl font-bold text-foreground">{totalStats.streak} {totalStats.streak === 1 ? 'day' : 'days'}</p>
               </div>
             </CardContent>
           </Card>
@@ -359,7 +236,7 @@ export const Stats = () => {
           <TabsList className="w-full grid grid-cols-4">
             <TabsTrigger value="taste" className="flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
-              <span className="hidden sm:inline">Taste</span>
+              <span>Taste</span>
             </TabsTrigger>
             <TabsTrigger value="activity">Activity</TabsTrigger>
             <TabsTrigger value="genres">Genres</TabsTrigger>
@@ -385,7 +262,7 @@ export const Stats = () => {
           <TabsContent value="activity" className="mt-4">
             <Card className="bg-card border-border">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Monthly Activity</CardTitle>
+                <CardTitle className="text-sm font-medium">Last 6 months</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="h-64">

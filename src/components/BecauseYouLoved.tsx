@@ -5,11 +5,15 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { tmdbService, Movie, TVShow } from '@/lib/tmdb';
+import { pickSimilar } from '@/lib/recommend';
 import { Skeleton } from './ui/skeleton';
 import { Button } from './ui/button';
 import { MovieCard } from './MovieCard';
 import { TVShowCard } from './TVShowCard';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+
+const MAX_FAVOURITES = 6;
+const MIN_MATCHES = 4;
 
 type MediaItem = (Movie | TVShow) & { mediaType: 'movie' | 'tv' };
 
@@ -41,76 +45,38 @@ export const BecauseYouLoved = () => {
       }
 
       try {
-        // Get user's top-rated movies (rating >= 4 out of 5, so >= 8 out of 10 scale or 4+ on 5 scale)
-        const { data: topRatedMovies } = await supabase
+        const { data: rated, error } = await supabase
           .from('user_ratings')
           .select('movie_id, movie_title, movie_poster, rating, media_type')
           .eq('user_id', user.id)
-          .eq('media_type', 'movie')
-          .gte('rating', 4)
-          .order('rating', { ascending: false })
-          .limit(2);
+          .order('rating', { ascending: false, nullsFirst: false })
+          .order('created_at', { ascending: false });
+        if (error) throw error;
 
-        // Get user's top-rated TV shows
-        const { data: topRatedTV } = await supabase
-          .from('user_ratings')
-          .select('movie_id, movie_title, movie_poster, rating, media_type')
-          .eq('user_id', user.id)
-          .eq('media_type', 'tv')
-          .gte('rating', 4)
-          .order('rating', { ascending: false })
-          .limit(2);
+        const seen = new Set((rated || []).map((r) => `${r.media_type === 'tv' ? 'tv' : 'movie'}:${r.movie_id}`));
+        const favourites = (rated || []).filter((r) => (r.rating || 0) >= 4).slice(0, MAX_FAVOURITES);
 
-        const allTopRated = [
-          ...(topRatedMovies || []).map(m => ({ ...m, mediaType: 'movie' as const })),
-          ...(topRatedTV || []).map(t => ({ ...t, mediaType: 'tv' as const }))
-        ];
-
-        // Sort by rating and take top 3
-        allTopRated.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-        const topThree = allTopRated.slice(0, 3);
-
-        if (topThree.length === 0) {
-          setLoading(false);
-          return;
-        }
-
-        // Fetch RECOMMENDATIONS (better quality than 'similar') for each top-rated item
-        const recommendationSections: RecommendationSection[] = [];
-
-        for (const item of topThree) {
-          try {
-            let recommendations: MediaItem[] = [];
-            
-            if (item.mediaType === 'movie') {
-              const response = await tmdbService.getMovieRecommendations(item.movie_id);
-              recommendations = (response.results || [])
-                .filter(m => m.poster_path)
-                .slice(0, 12)
-                .map(m => ({ ...m, mediaType: 'movie' as const }));
-            } else {
-              const response = await tmdbService.getTVRecommendations(item.movie_id);
-              recommendations = (response.results || [])
-                .filter(t => t.poster_path)
-                .slice(0, 12)
-                .map(t => ({ ...t, mediaType: 'tv' as const }));
-            }
-
-            if (recommendations.length > 0) {
-              recommendationSections.push({
-                basedOn: {
-                  id: item.movie_id,
-                  title: item.movie_title,
-                  poster: item.movie_poster,
-                  mediaType: item.mediaType
-                },
-                recommendations
-              });
-            }
-          } catch (error) {
-            console.error(`Error fetching recommendations for ${item.movie_title}:`, error);
+        const results = await Promise.allSettled(favourites.map(async (item): Promise<RecommendationSection> => {
+          const mediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+          const isSeen = (id: number) => seen.has(`${mediaType}:${id}`);
+          let recommendations: MediaItem[];
+          if (mediaType === 'tv') {
+            const [source, found] = await Promise.all([tmdbService.getTVShowDetails(item.movie_id), tmdbService.getTVRecommendations(item.movie_id)]);
+            recommendations = pickSimilar(source, found.results || [], isSeen).map((t) => ({ ...t, mediaType }));
+          } else {
+            const [source, found] = await Promise.all([tmdbService.getMovieDetails(item.movie_id), tmdbService.getMovieRecommendations(item.movie_id)]);
+            recommendations = pickSimilar(source, found.results || [], isSeen).map((m) => ({ ...m, mediaType }));
           }
-        }
+          return {
+            basedOn: { id: item.movie_id, title: item.movie_title, poster: item.movie_poster, mediaType },
+            recommendations: recommendations.slice(0, 12),
+          };
+        }));
+
+        // Use the favourite with enough good matches; skip ones with only a couple
+        const recommendationSections = results
+          .flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+          .filter((section) => section.recommendations.length >= MIN_MATCHES);
 
         setSections(recommendationSections);
       } catch (error) {

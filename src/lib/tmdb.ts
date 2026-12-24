@@ -45,6 +45,8 @@ export interface TVShow {
   origin_country: string[];
   number_of_episodes?: number;
   number_of_seasons?: number;
+  last_episode_to_air?: { season_number: number; episode_number: number; air_date: string | null } | null;
+  next_episode_to_air?: { season_number: number; episode_number: number; air_date: string | null } | null;
   episode_run_time?: number[];
   genres?: { id: number; name: string }[];
   created_by?: { id: number; name: string; profile_path: string | null }[];

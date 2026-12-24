@@ -85,6 +85,7 @@ export const useTasteProfile = () => {
         .from('user_ratings')
         .select('*')
         .eq('user_id', user.id)
+        .not('rating', 'is', null)
         .order('created_at', { ascending: false })
         .limit(100);
 
@@ -106,7 +107,7 @@ export const useTasteProfile = () => {
             return { rating, details, credits: details.credits };
           } else {
             const details = await tmdbService.getTVShowDetails(rating.movie_id);
-            return { rating, details, credits: details.credits };
+            return { rating, details, credits: details.aggregate_credits };
           }
         } catch {
           return null;
@@ -114,6 +115,8 @@ export const useTasteProfile = () => {
       });
 
       const results = (await Promise.all(detailPromises)).filter(Boolean) as any[];
+
+      if (results.length === 0) throw new Error('No title details could be loaded');
 
       // Calculate genre breakdown
       const genreStats: { [key: number]: { count: number; totalRating: number } } = {};
@@ -135,7 +138,7 @@ export const useTasteProfile = () => {
         });
 
         // Actors (top 5 billed)
-        credits.cast?.slice(0, 5).forEach((actor: any) => {
+        credits?.cast?.slice(0, 5).forEach((actor: any) => {
           if (!actorStats[actor.id]) {
             actorStats[actor.id] = { 
               name: actor.name, 
@@ -149,7 +152,7 @@ export const useTasteProfile = () => {
         });
 
         // Directors
-        credits.crew?.filter((c: any) => c.job === 'Director').forEach((director: any) => {
+        credits?.crew?.filter((c: any) => c.job === 'Director').forEach((director: any) => {
           if (!directorStats[director.id]) {
             directorStats[director.id] = { 
               name: director.name, 
@@ -287,11 +290,11 @@ export const useTasteProfile = () => {
       }
       
       if (topActors[0]) {
-        insightStrings.push(`${topActors[0].name} appears in ${topActors[0].count} of your highly-rated films`);
+        insightStrings.push(`${topActors[0].name} appears in ${topActors[0].count} of the titles you've rated`);
       }
       
       if (eraPreference[0]) {
-        insightStrings.push(`You gravitate toward ${eraPreference[0].decade} cinema`);
+        insightStrings.push(`You gravitate toward ${eraPreference[0].decade} films and shows`);
       }
 
       if (guiltyPleasures.length > 0) {

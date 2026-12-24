@@ -35,7 +35,7 @@ export const ActivityFeed = ({ userId, limit }: ActivityFeedProps) => {
       <Card className="p-8 text-center">
         <p className="text-muted-foreground">No recent activity</p>
         <p className="text-sm text-muted-foreground mt-1">
-          Follow members or start logging to see activity here
+          Log something you've watched and it will appear here
         </p>
       </Card>
     );

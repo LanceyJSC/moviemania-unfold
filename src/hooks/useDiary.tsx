@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAll } from '@/lib/fetchAll';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
 
@@ -39,13 +40,13 @@ export const useDiary = () => {
     queryKey: ['movie-diary', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data, error } = await supabase
+      return fetchAll<MovieDiaryEntry>((from, to) => supabase
         .from('movie_diary')
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data as MovieDiaryEntry[];
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to));
     },
     enabled: !!user?.id,
     staleTime: 0,
@@ -57,13 +58,13 @@ export const useDiary = () => {
     queryKey: ['tv-diary', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data, error } = await supabase
+      return fetchAll<TVDiaryEntry>((from, to) => supabase
         .from('tv_diary')
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data as TVDiaryEntry[];
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to));
     },
     enabled: !!user?.id,
     staleTime: 0,

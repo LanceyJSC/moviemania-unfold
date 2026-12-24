@@ -14,6 +14,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { PWAInstallBanner } from "@/components/PWAInstallBanner";
 import { SEOHead } from "@/components/SEOHead";
+import { UpNext } from "@/components/UpNext";
 import { NetworkActivity } from "@/components/NetworkActivity";
 
 const Index = () => {
@@ -49,6 +50,10 @@ const Index = () => {
         <DesktopHeader />
         <MobileBrandHeader />
         <PullToRefresh onRefresh={handleRefresh}>
+          <ErrorBoundary>
+            <UpNext />
+          </ErrorBoundary>
+
           <ErrorBoundary>
             <HeroSection />
           </ErrorBoundary>

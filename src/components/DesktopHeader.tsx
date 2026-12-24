@@ -5,6 +5,8 @@ import {
   Bell, Crown, Gift, Shield,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSiteContent } from "@/hooks/useSiteContent";
+import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { useUserRole } from "@/hooks/useUserRole";
 import {
   DropdownMenu,
@@ -19,6 +21,8 @@ export const DesktopHeader = () => {
   const location = useLocation();
   const { user } = useAuth();
   const { role } = useUserRole();
+  const { isVisible } = useSiteContent();
+  const unread = useUnreadNotifications();
 
   const navItems = user ? [
     { path: "/", icon: Home, label: "Home" },
@@ -35,7 +39,7 @@ export const DesktopHeader = () => {
     { path: "/auth", icon: LogIn, label: "Sign In" }
   ];
 
-  const moreGroups: { label: string; items: { path: string; icon: any; label: string }[] }[] = user
+  const allGroups: { label: string; items: { path: string; icon: any; label: string }[] }[] = user
     ? [
         {
           label: "Social",
@@ -86,6 +90,8 @@ export const DesktopHeader = () => {
         },
       ];
 
+  const moreGroups = allGroups.map((group) => ({ ...group, items: group.items.filter((item) => isVisible(item.path)) }));
+
   const isMoreActive = moreGroups.some((g) => g.items.some((i) => i.path === location.pathname));
 
   return (
@@ -132,6 +138,7 @@ export const DesktopHeader = () => {
             >
               <MoreHorizontal className="h-4 w-4" />
               <span className="text-sm font-medium">More</span>
+              {unread > 0 && <span className="h-2 w-2 rounded-full bg-cinema-red" aria-label={`${unread} unread notifications`} />}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 bg-popover z-[60]">
               {moreGroups.map((group, gi) => (
@@ -147,6 +154,9 @@ export const DesktopHeader = () => {
                         <Link to={item.path} className="flex items-center gap-2 cursor-pointer">
                           <Icon className="h-4 w-4" />
                           <span>{item.label}</span>
+                          {item.path === "/notifications" && unread > 0 && (
+                            <span className="ml-auto rounded-full bg-cinema-red px-2 text-xs font-semibold text-white">{unread}</span>
+                          )}
                         </Link>
                       </DropdownMenuItem>
                     );

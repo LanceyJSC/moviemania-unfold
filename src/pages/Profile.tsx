@@ -255,9 +255,9 @@ const Profile = () => {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between py-2 border-b border-border">
                 <div>
-                  <p className="font-medium">Push Notifications</p>
+                  <p className="font-medium">Reminders</p>
                   <p className="text-sm text-muted-foreground">
-                    Get notified about new releases and updates
+                    New episodes of your shows and releases from your watchlist, in your SceneBurn notifications
                   </p>
                 </div>
                 <Switch

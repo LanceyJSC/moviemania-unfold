@@ -19,9 +19,7 @@ const STATIC_PAGES: [string, string, string][] = [
   ['/search', 'weekly', '0.8'],
   ['/genres', 'monthly', '0.7'],
   ['/news', 'daily', '0.8'],
-  ['/blog', 'daily', '0.8'],
   ['/lists', 'daily', '0.7'],
-  ['/members', 'weekly', '0.5'],
   ['/pro', 'monthly', '0.6'],
   ['/terms', 'yearly', '0.2'],
   ['/privacy', 'yearly', '0.2'],
@@ -95,6 +93,8 @@ Deno.serve(async () => {
     fetchPublicLists(),
   ]);
   const pages = STATIC_PAGES.map(([path, changefreq, priority]) => ({ loc: `${SITE_URL}${path}`, changefreq, priority }));
+  const blogPosts = groups[2];
+  if (blogPosts.length) pages.push({ loc: `${SITE_URL}/blog`, changefreq: 'daily', priority: '0.8' });
   const urls: SitemapUrl[] = [...pages, ...groups.flat()];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(toXml).join('\n')}\n</urlset>`;
   return new Response(xml, {
